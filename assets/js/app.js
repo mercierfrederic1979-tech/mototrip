@@ -44,17 +44,25 @@ async function showApp() {
 async function boot() {
   try {
     const s = await API.session();
-    if (s && s.authenticated) showApp();
-    else if (window.DEMO_MODE) showApp();
-  } catch (_) {
-    if (!window.DEMO_MODE && !sessionStorage.getItem('demo_fallback')) {
-      sessionStorage.setItem('demo_fallback', '1');
-      const url = new URL(location.href);
-      url.searchParams.set('demo', '1');
-      location.replace(url);
+    if (s && s.authenticated) { showApp(); return; }
+    if (window.DEMO_MODE) { showApp(); return; }
+    if (!s) {
+      // Réponse non JSON → le backend PHP est absent (hébergement statique)
+      fallbackToDemo();
       return;
     }
+    // s.authenticated === false → écran de connexion (backend OVH réel)
+  } catch (_) {
+    fallbackToDemo();
   }
+}
+
+function fallbackToDemo() {
+  if (sessionStorage.getItem('demo_fallback')) return;
+  sessionStorage.setItem('demo_fallback', '1');
+  const url = new URL(location.href);
+  url.searchParams.set('demo', '1');
+  location.replace(url);
 }
 
 document.getElementById('btn-logout').addEventListener('click', async () => {

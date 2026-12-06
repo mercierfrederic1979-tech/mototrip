@@ -1,8 +1,8 @@
 /* Service worker MOTO ROAD — cache du shell + tuiles en réseau d'abord */
 'use strict';
 
-const SHELL_CACHE = 'mototrip-shell-v2';
-const TILE_CACHE = 'mototrip-tiles-v2';
+const SHELL_CACHE = 'mototrip-shell-v3';
+const TILE_CACHE = 'mototrip-tiles-v3';
 const TILE_LIMIT = 400;
 
 const SHELL_ASSETS = [
@@ -59,7 +59,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Shell : cache d'abord, mise à jour en arrière-plan
+  // Navigation (index.html) : réseau d'abord pour livrer les mises à jour
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          const clone = res.clone();
+          caches.open(SHELL_CACHE).then((cache) => cache.put(event.request, clone));
+          return res;
+        })
+        .catch(() => caches.match(event.request).then((hit) => hit || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Autres ressources du shell : cache d'abord, mise à jour en arrière-plan
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const network = fetch(event.request)
