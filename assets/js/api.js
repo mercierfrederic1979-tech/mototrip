@@ -1,7 +1,7 @@
 /* Helpers réseau + réglages persistés (localStorage) */
 'use strict';
 
-const API = {
+const LiveAPI = {
   async request(url, options = {}) {
     const res = await fetch(url, {
       credentials: 'same-origin',
@@ -42,6 +42,9 @@ const API = {
   updateAnnotation: (payload) => API.request('api/annotations.php', { method: 'PUT', body: JSON.stringify(payload) }),
   deleteAnnotation: (id) => API.request(`api/annotations.php?id=${id}`, { method: 'DELETE' }),
 };
+
+/* Mode démo (?demo=1) : mêmes fonctions, sans backend PHP */
+const API = window.DEMO_MODE && window.DemoAPI ? window.DemoAPI : LiveAPI;
 
 function encWaypoints(waypoints) {
   return encodeURIComponent(waypoints.map(w => w[0].toFixed(6) + ',' + w[1].toFixed(6)).join(';'));

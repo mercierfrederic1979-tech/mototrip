@@ -65,3 +65,16 @@ et annotations de tes arrêts.
 2. Copie `api/config.sample.php` vers `api/config.php` et renseigne : mot de passe, accès MySQL, clé ORS.
 3. Importe `sql/schema.sql` dans ta base.
 4. Envoie le tout par FTP à la racine du site, ouvre `https://ton-domaine.fr/`, saisis ton mot de passe, roule. 🏁
+
+## 🧪 Tester sans déployer (mode démo)
+
+L'application embarque un **mode démo** qui fonctionne sans backend PHP ni base de données :
+itinéraires réels (OSRM), stations/clubs (Overpass), météo (Open-Meteo), et trajets/annotations
+stockés dans le navigateur.
+
+- URL : `index.html?demo=1`
+- Sur GitHub Pages (si activé) : `https://<utilisateur>.github.io/mototrip/?demo=1`
+- Un bandeau orange « MODE DÉMO » indique que rien n'est envoyé sur un serveur.
+
+C'est le moyen le plus simple de vérifier le design et les fonctionnalités avant la mise en
+production sur OVH.

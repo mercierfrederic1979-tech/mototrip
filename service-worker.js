@@ -11,6 +11,7 @@ const SHELL_ASSETS = [
   './manifest.webmanifest',
   './assets/css/style.css',
   './assets/js/api.js',
+  './assets/js/demo.js',
   './assets/js/app.js',
   './assets/js/history.js',
   './assets/vendor/leaflet/leaflet.css',
