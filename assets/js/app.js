@@ -257,13 +257,12 @@ async function computeRoute() {
 }
 
 function drawRoute(route) {
-  if (state.routeLine) state.map.removeLayer(state.routeLine);
-  state.routeLine = L.polyline(route.geometry, {
-    color: '#ff7a00',
-    weight: 5,
-    opacity: 0.9,
-    lineJoin: 'round',
-  }).addTo(state.map);
+  clearRouteLine();
+  state.routeLine = L.layerGroup([
+    L.polyline(route.geometry, { color: '#00e5ff', weight: 10, opacity: 0.25, lineJoin: 'round' }),
+    L.polyline(route.geometry, { color: '#00e5ff', weight: 4, opacity: 0.95, lineJoin: 'round' }),
+    L.polyline(route.geometry, { color: '#d9fbff', weight: 1.5, opacity: 0.9, lineJoin: 'round' }),
+  ]).addTo(state.map);
   state.map.fitBounds(state.routeLine.getBounds(), { padding: [50, 50] });
 }
 

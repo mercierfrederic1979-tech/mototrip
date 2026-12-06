@@ -272,8 +272,8 @@ if (window.DEMO_MODE) {
     const badge = document.createElement('div');
     badge.textContent = 'MODE DÉMO — données de test, rien n\'est enregistré sur un serveur';
     badge.style.cssText = 'position:fixed;top:calc(4px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);'
-      + 'background:linear-gradient(90deg,#ff7a00,#ffb020);color:#1a0d00;font-weight:700;font-size:11px;'
-      + 'padding:4px 14px;border-radius:999px;z-index:5000;box-shadow:0 4px 14px rgba(0,0,0,.4);';
+      + 'background:linear-gradient(90deg,#00e5ff,#ff2d78);color:#05060a;font-weight:700;font-size:11px;'
+      + 'padding:4px 14px;border-radius:999px;z-index:5000;box-shadow:0 0 16px rgba(0,229,255,.5);';
     document.body.appendChild(badge);
   });
 }
