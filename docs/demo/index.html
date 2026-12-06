@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05060a">
+<title>MotoTrip — Planificateur Biker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css?v=4">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css?v=4">
+</head>
+<body>
+
+<!-- Écran de connexion -->
+<div id="login-screen" class="screen">
+  <div class="login-box">
+    <div class="logo">
+      <svg viewBox="0 0 64 64" class="logo-helmet" aria-hidden="true">
+        <path d="M32 6C17 6 8 18 8 32v10a6 6 0 0 0 6 6h36a6 6 0 0 0 6-6V32C56 18 47 6 32 6Z" fill="none" stroke="currentColor" stroke-width="4"/>
+        <path d="M14 36h20V20c-12 0-20 6-20 16Z" fill="currentColor" opacity=".85"/>
+        <path d="M40 20v16h10" fill="none" stroke="currentColor" stroke-width="4"/>
+      </svg>
+      <h1>MOTO<span>TRIP</span></h1>
+      <p class="tagline">Planificateur de routes &amp; esprit biker</p>
+    </div>
+    <form id="login-form">
+      <input type="password" id="login-password" placeholder="Mot de passe du garage" autocomplete="current-password" required>
+      <button type="submit" class="btn btn-accent">Entrer dans le garage</button>
+      <p id="login-error" class="error" hidden></p>
+    </form>
+  </div>
+</div>
+
+<!-- Application -->
+<div id="app" class="screen" hidden>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" class="brand-icon" aria-hidden="true">
+        <path d="M32 6C17 6 8 18 8 32v10a6 6 0 0 0 6 6h36a6 6 0 0 0 6-6V32C56 18 47 6 32 6Z" fill="none" stroke="currentColor" stroke-width="4"/>
+        <path d="M14 36h20V20c-12 0-20 6-20 16Z" fill="currentColor" opacity=".85"/>
+        <path d="M40 20v16h10" fill="none" stroke="currentColor" stroke-width="4"/>
+      </svg>
+      <span>MOTO<em>TRIP</em></span>
+    </div>
+    <button id="btn-logout" class="icon-btn" title="Quitter le garage">⏻</button>
+  </header>
+
+  <!-- ==================== CARTE ==================== -->
+  <section id="view-map" class="view active">
+    <div id="map"></div>
+
+    <div id="route-panel" class="panel route-panel">
+      <div class="panel-handle"></div>
+
+      <div class="search-row">
+        <input type="search" id="search-input" placeholder="Rechercher une ville, une route…">
+        <button id="btn-search" class="icon-btn" title="Rechercher">🔍</button>
+      </div>
+      <div id="search-results" class="search-results" hidden></div>
+
+      <div class="mode-row">
+        <button class="chip active" data-pref="fastest">⚡ Rapide</button>
+        <button class="chip" data-pref="shortest">📏 Le plus court</button>
+        <button class="chip" data-pref="curvy">🏍️ Sinueux</button>
+      </div>
+      <div class="toggle-row">
+        <label class="switch"><input type="checkbox" id="opt-no-tolls"><span class="slider"></span> Sans péage</label>
+        <label class="switch"><input type="checkbox" id="opt-no-ferry"><span class="slider"></span> Sans ferry</label>
+      </div>
+
+      <div id="waypoints-list" class="waypoints-list"></div>
+
+      <button id="btn-route" class="btn btn-accent full">Calculer l'itinéraire</button>
+      <p class="hint">Touche la carte pour poser Départ, Arrivée, puis des étapes.</p>
+    </div>
+
+    <div id="result-panel" class="panel result-panel" hidden>
+      <div class="panel-handle"></div>
+      <div class="route-stats">
+        <div class="stat"><span class="stat-value" id="r-distance">—</span><span class="stat-label">km</span></div>
+        <div class="stat"><span class="stat-value" id="r-duration">—</span><span class="stat-label">temps</span></div>
+        <div class="stat"><span class="stat-value" id="r-cost">—</span><span class="stat-label">€ carburant</span></div>
+        <div class="stat"><span class="stat-value" id="r-sinuo">—</span><span class="stat-label">virages/km</span></div>
+      </div>
+      <p id="r-sinuo-label" class="sinuo-label"></p>
+      <div id="r-warnings" class="warnings" hidden></div>
+
+      <div class="poi-row">
+        <button class="chip poi-chip" data-poi="fuel">⛽ Stations</button>
+        <button class="chip poi-chip" data-poi="clubs">🏍️ Clubs</button>
+        <button class="chip poi-chip" data-poi="parking">🅿️ Parkings moto</button>
+      </div>
+      <div id="fuel-box" class="fuel-box" hidden>
+        <div class="fuel-head"><span>⛽ Carburant sur le trajet</span><button id="btn-fuel-close" class="icon-btn small">✕</button></div>
+        <div id="fuel-list" class="fuel-list"></div>
+      </div>
+
+      <div id="weather-strip" class="weather-strip" hidden></div>
+
+      <div class="result-actions">
+        <button id="btn-save-trip" class="btn btn-accent">💾 Enregistrer le trajet</button>
+        <button id="btn-clear-route" class="btn btn-ghost">Effacer</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" hidden></div>
+  </section>
+
+  <!-- ==================== HISTORIQUE ==================== -->
+  <section id="view-history" class="view">
+    <h2 class="view-title">Historique des trajets</h2>
+    <div id="history-list" class="history-list"></div>
+
+    <!-- Détail d'un trajet -->
+    <div id="trip-detail" class="trip-detail" hidden>
+      <div class="trip-detail-head">
+        <button id="btn-back-history" class="icon-btn">←</button>
+        <h3 id="trip-detail-name"></h3>
+      </div>
+      <div id="trip-detail-stats" class="route-stats small"></div>
+      <div class="trip-actions">
+        <button id="btn-show-on-map" class="btn btn-ghost">🗺️ Voir sur la carte</button>
+        <button id="btn-add-annotation" class="btn btn-accent">✍️ Annoter un arrêt</button>
+      </div>
+      <div id="annotations-list" class="annotations-list"></div>
+    </div>
+
+    <!-- Formulaire d'annotation -->
+    <div id="annotation-modal" class="modal" hidden>
+      <div class="modal-box">
+        <h3>Nouvelle annotation</h3>
+        <label>Type d'arrêt</label>
+        <select id="ann-type">
+          <option value="club">🏍️ Club de motards</option>
+          <option value="station">⛽ Station-service</option>
+          <option value="etape">📍 Étape / point de vue</option>
+          <option value="parking">🅿️ Parking moto</option>
+          <option value="depart">🏁 Départ</option>
+          <option value="arrivee">🚩 Arrivée</option>
+          <option value="custom">📌 Autre</option>
+        </select>
+        <label>Nom du lieu</label>
+        <input type="text" id="ann-name" placeholder="Ex : Relais de la Colmiane">
+        <label>Ambiance du lieu</label>
+        <div id="ann-stars" class="stars" data-rating="0">
+          <button type="button" data-star="1">★</button><button type="button" data-star="2">★</button><button type="button" data-star="3">★</button><button type="button" data-star="4">★</button><button type="button" data-star="5">★</button>
+        </div>
+        <label>Notes</label>
+        <textarea id="ann-comment" rows="3" placeholder="Café mécano, terrasse au soleil, ...
+"></textarea>
+        <div class="modal-actions">
+          <button id="btn-ann-cancel" class="btn btn-ghost">Annuler</button>
+          <button id="btn-ann-save" class="btn btn-accent">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== RÉGLAGES ==================== -->
+  <section id="view-settings" class="view">
+    <h2 class="view-title">Réglages de la monture</h2>
+
+    <div class="settings-group">
+      <h3>⛽ Carburant</h3>
+      <label>Type de carburant</label>
+      <select id="set-fuel-type">
+        <option value="Gazole">Gazole</option>
+        <option value="SP95">SP95</option>
+        <option value="SP98">SP98</option>
+        <option value="E10">E10</option>
+        <option value="E85">E85</option>
+      </select>
+      <label>Consommation (L / 100 km)</label>
+      <input type="number" id="set-consumption" min="1" max="12" step="0.1" inputmode="decimal">
+      <label>Prix du litre (€) — laisse vide pour le prix auto</label>
+      <input type="number" id="set-fuel-price" min="0.5" max="4" step="0.001" inputmode="decimal" placeholder="Auto (flux officiel)">
+      <button id="btn-fetch-prices" class="btn btn-ghost full">🔄 Actualiser les prix autour du départ</button>
+      <p id="price-status" class="hint"></p>
+    </div>
+
+    <div class="settings-group">
+      <h3>🏍️ Profil de route</h3>
+      <label>Rayon de recherche des stations (km)</label>
+      <input type="number" id="set-fuel-radius" min="2" max="25" step="1">
+    </div>
+
+    <div class="settings-group">
+      <h3>🔒 Accès</h3>
+      <button id="btn-logout-2" class="btn btn-ghost full">Se déconnecter</button>
+      <p class="hint">Application privée — hébergée sur ton serveur OVH.</p>
+    </div>
+  </section>
+
+  <!-- Barre de navigation -->
+  <nav class="tabbar">
+    <button class="tab active" data-view="map"><span>🗺️</span>Carte</button>
+    <button class="tab" data-view="history"><span>📚</span>Trajets</button>
+    <button class="tab" data-view="settings"><span>⚙️</span>Réglages</button>
+  </nav>
+</div>
+
+<script src="assets/vendor/leaflet/leaflet.js?v=4"></script>
+<script src="assets/js/demo.js?v=4"></script>
+<script src="assets/js/api.js?v=4"></script>
+<script src="assets/js/app.js?v=4"></script>
+<script src="assets/js/history.js?v=4"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register("service-worker.js?v=4"));
+}
+</script>
+</body>
+</html>
