@@ -58,9 +58,8 @@ async function boot() {
 }
 
 function fallbackToDemo() {
-  if (sessionStorage.getItem('demo_fallback')) return;
-  sessionStorage.setItem('demo_fallback', '1');
   const url = new URL(location.href);
+  if (url.searchParams.has('demo')) return;
   url.searchParams.set('demo', '1');
   location.replace(url);
 }
