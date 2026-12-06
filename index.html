@@ -1,661 +1,218 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>MotoTrip — Gestion de sorties moto</title>
-<meta name="description" content="Application mobile de gestion de trajets moto : itinéraires, kilomètres, stations essence et clubs motards." />
-<meta name="theme-color" content="#ea580c" />
-<meta name="mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%8D%EF%B8%8F%3C/text%3E%3C/svg%3E" />
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<style>
-  :root {
-    --bg: #0c0a09; --panel: #1c1917; --panel2: #292524; --border: #44403c;
-    --txt: #fafaf9; --muted: #a8a29e; --accent: #ea580c; --accent2: #fb923c;
-    --green: #059669; --red: #dc2626;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; }
-  body {
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg); color: var(--txt); overflow: hidden;
-  }
-  #app { display: flex; flex-direction: column; height: 100dvh; max-width: 520px; margin: 0 auto; background: var(--bg); position: relative; }
-
-  header { padding: 14px 16px 10px; background: linear-gradient(180deg, #431407, var(--bg)); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-  header h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
-  header .sub { margin-left: auto; font-size: 12px; color: var(--muted); text-align: right; }
-  .logo { font-size: 20px; }
-
-  #mapwrap { position: relative; flex: 1 1 55%; min-height: 180px; }
-  #map { position: absolute; inset: 0; background: #1c1917; }
-  #panel { flex: 1 1 45%; overflow-y: auto; padding: 14px 14px 90px; background: var(--bg); border-top: 2px solid var(--border); }
-
-  nav { position: absolute; bottom: 0; inset-inline: 0; display: grid; grid-template-columns: repeat(6, 1fr);
-        background: rgba(12,10,9,.96); border-top: 1px solid var(--border); backdrop-filter: blur(8px); z-index: 1200; }
-  nav button { background: none; border: 0; color: var(--muted); padding: 9px 0 10px; font-size: 10px; font-weight: 600;
-               display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
-  nav button .ic { font-size: 18px; line-height: 1; }
-  nav button.on { color: var(--accent2); }
-
-  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
-  .card h3 { font-size: 14px; margin-bottom: 6px; }
-  .muted { color: var(--muted); font-size: 12px; }
-  .row { display: flex; gap: 8px; align-items: center; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 6px; text-align: center; margin-bottom: 10px; }
-  .stat b { display: block; font-size: 15px; color: var(--accent2); }
-  .stat span { font-size: 10px; color: var(--muted); }
-
-  label { display: block; font-size: 11px; color: var(--muted); margin: 8px 0 3px; }
-  input, select, textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
-    padding: 9px 10px; color: var(--txt); font-size: 14px; outline: none; }
-  input:focus, select:focus { border-color: var(--accent); }
-
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--accent); color: #fff;
-    border: 0; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer; width: 100%; margin-top: 10px; }
-  .btn.ghost { background: var(--panel2); color: var(--txt); }
-  .btn.small { width: auto; padding: 6px 10px; font-size: 12px; margin-top: 0; }
-  .btn.danger { background: transparent; color: var(--red); }
-  .tag { display: inline-block; font-size: 9px; font-weight: 800; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; }
-  .tag.plan { background: #0c4a6e; color: #7dd3fc; }
-  .tag.done { background: #064e3b; color: #6ee7b7; }
-  .tag.onroute { background: #7c2d12; color: #fdba74; }
-  .tag.near { background: #3f3f46; color: #d4d4d8; }
-
-  .banner { background: #7c2d12; border: 1px solid var(--accent); color: #fed7aa; font-size: 12px; padding: 10px 12px; border-radius: 10px; margin-bottom: 10px; }
-  .toast { position: absolute; left: 50%; transform: translateX(-50%); bottom: 76px; background: var(--panel2); color: var(--txt);
-    border: 1px solid var(--border); border-radius: 99px; padding: 8px 16px; font-size: 12px; z-index: 2000; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
-  .hidden { display: none !important; }
-  .suggest { background: var(--panel2); border-bottom: 1px solid var(--border); padding: 8px 10px; font-size: 13px; cursor: pointer; }
-  .suggest:hover { background: #3f3f46; }
-  .leaflet-container { background: #1c1917; }
-  .clubpop { color: #1c1917; font-size: 12px; }
-  .clubpop b { display: block; }
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101014">
+<title>MotoTrip — Planificateur Biker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Barlow+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
-<div id="app">
-  <header>
-    <span class="logo">🏍️</span>
-    <h1>MotoTrip</h1>
-    <div class="sub" id="tripTitle">Mes sorties</div>
-  </header>
-  <div id="mapwrap"><div id="map"></div></div>
-  <div id="panel"></div>
-  <nav id="nav"></nav>
+
+<!-- Écran de connexion -->
+<div id="login-screen" class="screen">
+  <div class="login-box">
+    <div class="logo">
+      <svg viewBox="0 0 64 64" class="logo-helmet" aria-hidden="true">
+        <path d="M32 6C17 6 8 18 8 32v10a6 6 0 0 0 6 6h36a6 6 0 0 0 6-6V32C56 18 47 6 32 6Z" fill="none" stroke="currentColor" stroke-width="4"/>
+        <path d="M14 36h20V20c-12 0-20 6-20 16Z" fill="currentColor" opacity=".85"/>
+        <path d="M40 20v16h10" fill="none" stroke="currentColor" stroke-width="4"/>
+      </svg>
+      <h1>MOTO<span>TRIP</span></h1>
+      <p class="tagline">Planificateur de routes &amp; esprit biker</p>
+    </div>
+    <form id="login-form">
+      <input type="password" id="login-password" placeholder="Mot de passe du garage" autocomplete="current-password" required>
+      <button type="submit" class="btn btn-accent">Entrer dans le garage</button>
+      <p id="login-error" class="error" hidden></p>
+    </form>
+  </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-"use strict";
-/* ============================================================
-   MotoTrip — application web autonome
-   Carte : Leaflet + OpenStreetMap | Adresses : Nominatim
-   Route routière : OSRM (démo publique) | Clubs & stations : Overpass
-   Sauvegarde : localStorage
-   ============================================================ */
+<!-- Application -->
+<div id="app" class="screen" hidden>
 
-// ---------- État ----------
-const LS_KEY = "mototrip_web_v1";
-let state = load() || {
-  trips: [{
-    id: uid(), nom: "Week-end Normandie", date: "", moto: "", conso: 4.5, reservoir: 15, prixEssence: 1.85,
-    statut: "planifie", pleins: [],
-    waypoints: [
-      { id: uid(), nom: "Paris", lat: 48.8566, lon: 2.3522, type: "depart" },
-      { id: uid(), nom: "Rouen", lat: 49.4432, lon: 1.0999, type: "etape" },
-      { id: uid(), nom: "Caen", lat: 49.1829, lon: -0.3707, type: "arrivee" },
-    ],
-    routeKm: null, routeGeo: null,
-  }],
-  activeId: null,
-};
-function load() { try { return JSON.parse(localStorage.getItem(LS_KEY)); } catch (e) { return null; } }
-function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }
-function uid() { return Math.random().toString(36).slice(2, 10); }
-const eur = n => (Math.round(n * 100) / 100).toFixed(2).replace(".", ",") + " €";
-const $ = sel => document.querySelector(sel);
-
-// ---------- Réseau : Nominatim, OSRM, Overpass ----------
-const NOMINATIM = "https://nominatim.openstreetmap.org";
-async function geocode(q) {
-  const r = await fetch(`${NOMINATIM}/search?format=jsonv2&limit=5&accept-language=fr&q=${encodeURIComponent(q)}`);
-  if (!r.ok) throw new Error("geocode");
-  return r.json();
-}
-async function routeVia(from, to) {
-  const url = `https://router.project-osrm.org/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson`;
-  const r = await fetch(url);
-  if (!r.ok) throw new Error("osrm");
-  const j = await r.json();
-  if (!j.routes || !j.routes.length) throw new Error("osrm");
-  return { km: Math.round(j.routes[0].distance / 100) / 10, geo: j.routes[0].geometry };
-}
-const OVERPASS = "https://overpass-api.de/api/interpreter";
-async function overpass(query) {
-  const r = await fetch(OVERPASS, { method: "POST", body: "data=" + encodeURIComponent(query) });
-  if (!r.ok) throw new Error("overpass");
-  const j = await r.json();
-  return (j.elements || []).map(e => ({
-    id: e.type + "/" + e.id, lat: e.lat, lon: e.lon,
-    nom: (e.tags && (e.tags.name || e.tags.operator)) || "Sans nom",
-    tags: e.tags || {},
-  }));
-}
-async function fuelStations(lat, lon, radius = 4000) {
-  return overpass(`[out:json][timeout:25];nwr["amenity"="fuel"](around:${radius},${lat},${lon});out center 40;`);
-}
-async function motoClubs(lat, lon, radius = 40000) {
-  return overpass(`[out:json][timeout:25];(nwr["club"~"motor",i](around:${radius},${lat},${lon});nwr["sport"~"motorcycle",i](around:${radius},${lat},${lon});nwr["amenity"="motorcycle"](around:${radius},${lat},${lon}););out center 60;`);
-}
-
-// ---------- Carte ----------
-let map, routeLayer, markerLayer;
-function initMap() {
-  if (typeof L === "undefined") return;
-  map = L.map("map", { zoomControl: false }).setView([47, 2], 6);
-  L.control.zoom({ position: "bottomright" }).addTo(map);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }).addTo(map);
-  routeLayer = L.layerGroup().addTo(map);
-  markerLayer = L.layerGroup().addTo(map);
-}
-function drawTrip(trip) {
-  if (!map || !trip) return;
-  routeLayer.clearLayers(); markerLayer.clearLayers();
-  const pts = trip.waypoints.filter(w => w.lat != null);
-  if (!pts.length) return;
-  // Route réelle ou lignes droites
-  if (trip.routeGeo && trip.routeGeo.coordinates) {
-    L.geoJSON(trip.routeGeo, { style: { color: "#f97316", weight: 4, opacity: .9, dashArray: "1 0" } }).addTo(routeLayer);
-  } else {
-    L.polyline(pts.map(p => [p.lat, p.lon]), { color: "#f97316", weight: 4, opacity: .85, dashArray: "8 6" }).addTo(routeLayer);
-  }
-  pts.forEach((w, i) => {
-    const color = w.type === "depart" ? "#059669" : w.type === "arrivee" ? "#ea580c" : "#3f3f46";
-    const m = L.circleMarker([w.lat, w.lon], { radius: 9, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 });
-    m.bindPopup(`<div class="clubpop"><b>${i + 1}. ${esc(w.nom)}</b>${w.type === "depart" ? "Départ" : w.type === "arrivee" ? "Arrivée" : "Étape"}${w.clubNom ? "<br>★ " + esc(w.clubNom) : ""}</div>`);
-    m.addTo(markerLayer);
-    if (w.clubLat != null) {
-      L.marker([w.clubLat, w.clubLon]).addTo(markerLayer)
-        .bindPopup(`<div class="clubpop"><b>★ ${esc(w.clubNom || "Club")}</b>${esc(w.nom)}</div>`);
-    }
-  });
-  // Ajuster la vue
-  const b = L.latLngBounds(pts.map(p => [p.lat, p.lon]));
-  if (trip.routeGeo && trip.routeGeo.coordinates.length) {
-    trip.routeGeo.coordinates.forEach(c => b.extend([c[1], c[0]]));
-  }
-  map.fitBounds(b.pad(0.12));
-}
-function addPoiMarkers(pois, kind, onPick) {
-  pois.forEach(p => {
-    const mk = L.marker([p.lat, p.lon], {
-      icon: L.divIcon({ className: "", html: `<div style="font-size:18px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))">${kind === "club" ? "🏍️" : "⛽"}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }),
-    });
-    mk.bindPopup(popupHtml(p, kind, onPick));
-    mk.addTo(markerLayer);
-  });
-}
-function popupHtml(p, kind, onPick) {
-  const info = kind === "fuel"
-    ? `<div class="clubpop"><b>⛽ ${esc(p.nom)}</b>${p.tags && p.tags.brand ? esc(p.tags.brand) + "<br>" : ""}<br><button id="pick-${p.id.replace(/[^a-z0-9]/gi, "")}" style="background:#ea580c;color:#fff;border:0;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer">Arrêt ici</button></div>`
-    : `<div class="clubpop"><b>🏍️ ${esc(p.nom)}</b>${p.tags && p.tags["contact:email"] ? esc(p.tags["contact:email"]) + "<br>" : ""}<br><button id="pick-${p.id.replace(/[^a-z0-9]/gi, "")}" style="background:#ea580c;color:#fff;border:0;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer">Visiter</button></div>`;
-  setTimeout(() => {
-    const btn = document.getElementById("pick-" + p.id.replace(/[^a-z0-9]/gi, ""));
-    if (btn) btn.onclick = () => onPick(p);
-  }, 0);
-  return info;
-}
-function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-
-// ---------- Cache hors-ligne (localStorage) ----------
-function cachedGet(key, url, maxAgeH = 12) {
-  const cacheKey = "mt_cache_" + key;
-  const cached = (() => { try { return JSON.parse(localStorage.getItem(cacheKey)); } catch (e) { return null; } })();
-  const fresh = cached && (Date.now() - cached.t) < maxAgeH * 3600e3;
-  if (cached && !navigator.onLine) return Promise.resolve({ data: cached.data, fromCache: true });
-  return fetch(url).then(r => { if (!r.ok) throw new Error("net"); return r.json(); }).then(data => {
-    try { localStorage.setItem(cacheKey, JSON.stringify({ t: Date.now(), data })); } catch (e) {}
-    return { data, fromCache: false };
-  }).catch(() => cached ? { data: cached.data, fromCache: true } : Promise.reject(new Error("offline")));
-}
-
-// ---------- Météo (Open-Meteo, sans clé API) ----------
-const WMO = {
-  0: ["☀️", "Ciel dégagé"], 1: ["🌤️", "Peu nuageux"], 2: ["⛅", "Partiellement nuageux"], 3: ["☁️", "Couvert"],
-  45: ["🌫️", "Brouillard"], 48: ["🌫️", "Brouillard givrant"], 51: ["🌦️", "Bruine légère"], 53: ["🌦️", "Bruine"],
-  55: ["🌧️", "Bruine dense"], 61: ["🌦️", "Pluie faible"], 63: ["🌧️", "Pluie"], 65: ["🌧️", "Pluie forte"],
-  71: ["🌨️", "Neige faible"], 73: ["🌨️", "Neige"], 75: ["❄️", "Neige forte"], 80: ["🌦️", "Averses"],
-  81: ["🌧️", "Averses fortes"], 82: ["⛈️", "Averses violentes"], 95: ["⛈️", "Orage"], 96: ["⛈️", "Orage grêle"], 99: ["⛈️", "Orage forte grêle"],
-};
-const wmo = c => WMO[c] || ["❓", "Inconnu"];
-async function weatherAt(lat, lon) {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-    `&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max&timezone=auto&forecast_days=7`;
-  return cachedGet("wx_" + lat.toFixed(2) + "_" + lon.toFixed(2), url, 6);
-}
-
-// ---------- Navigation ----------
-const TABS = [
-  { key: "trajets", label: "Sorties", ic: "🗺️" },
-  { key: "itineraire", label: "Itinéraire", ic: "📍" },
-  { key: "essence", label: "Essence", ic: "⛽" },
-  { key: "clubs", label: "Clubs", ic: "🏍️" },
-  { key: "meteo", label: "Météo", ic: "🌤️" },
-  { key: "reglages", label: "Réglages", ic: "⚙️" },
-];
-let tab = state.activeId ? "itineraire" : "trajets";
-const active = () => state.trips.find(t => t.id === state.activeId) || null;
-
-function render() {
-  save();
-  $("#nav").innerHTML = TABS.map(t =>
-    `<button data-tab="${t.key}" class="${tab === t.key && active() ? "on" : ""}"><span class="ic">${t.ic}</span>${t.label}</button>`).join("");
-  document.querySelectorAll("#nav button").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
-  const trip = active();
-  $("#tripTitle").textContent = trip ? `${trip.nom} · ${trip.date ? new Date(trip.date).toLocaleDateString("fr-FR") : "sans date"}` : "Mes sorties";
-  if (trip && map) drawTrip(trip);
-  const P = $("#panel");
-  if (!trip) { P.innerHTML = Views.trajets(); bindTrajets(); return; }
-  P.innerHTML = Views[tab] ? Views[tab](trip) : Views.trajets();
-  bind[tab] && bind[tab](trip);
-}
-
-function toast(msg) {
-  const el = document.createElement("div");
-  el.className = "toast"; el.textContent = msg;
-  $("#app").appendChild(el);
-  setTimeout(() => el.remove(), 2200);
-}
-function setBusy(msg) { const el = document.createElement("div"); el.className = "toast"; el.id = "busy"; el.textContent = msg; $("#app").appendChild(el); }
-function setDone() { const el = $("#busy"); el && el.remove(); }
-
-// ---------- Vues ----------
-const Views = {
-  trajets() {
-    let h = `<div class="row"><h3 style="flex:1;font-size:16px">Mes sorties</h3><button class="btn small" id="newTrip">＋ Nouvelle</button></div>`;
-    if (!state.trips.length) h += `<div class="muted" style="padding:20px 0;text-align:center">Aucune sortie. Crée la première !</div>`;
-    state.trips.forEach(t => {
-      h += `<div class="card">
-        <div class="row"><h3 style="flex:1">${esc(t.nom)}</h3><span class="tag ${t.statut === "termine" ? "done" : "plan"}">${t.statut === "termine" ? "Terminée" : "Planifiée"}</span></div>
-        <div class="muted">${t.date ? new Date(t.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "Sans date"} ${t.moto ? "· " + esc(t.moto) : ""}</div>
-        <div class="muted">${esc(t.waypoints[0] ? t.waypoints[0].nom : "?")} → ${esc(t.waypoints[t.waypoints.length - 1] ? t.waypoints[t.waypoints.length - 1].nom : "?")} · ${t.routeKm != null ? t.routeKm + " km" : "à calculer"} · ${eur(t.pleins.reduce((s, p) => s + p.litres * p.prixL, 0))}</div>
-        <div class="row" style="margin-top:8px">
-          <button class="btn small ghost" data-open="${t.id}">Ouvrir</button>
-          <button class="btn small ghost" data-status="${t.id}">${t.statut === "termine" ? "Replanifier" : "Terminer"}</button>
-          <button class="btn small danger" data-del="${t.id}">🗑</button>
-        </div></div>`;
-    });
-    return h;
-  },
-
-  itineraire(trip) {
-    let h = `<div class="grid3">
-      <div class="stat"><b>${trip.routeKm != null ? trip.routeKm + " km" : "—"}</b><span>Distance routière</span></div>
-      <div class="stat"><b>${trip.routeKm != null ? ((trip.routeKm / 100) * trip.conso).toFixed(1) + " L" : "—"}</b><span>Essence estimée</span></div>
-      <div class="stat"><b>${trip.routeKm != null ? eur((trip.routeKm / 100) * trip.conso * trip.prixEssence) : "—"}</b><span>Coût carburant</span></div>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" class="brand-icon" aria-hidden="true">
+        <path d="M32 6C17 6 8 18 8 32v10a6 6 0 0 0 6 6h36a6 6 0 0 0 6-6V32C56 18 47 6 32 6Z" fill="none" stroke="currentColor" stroke-width="4"/>
+        <path d="M14 36h20V20c-12 0-20 6-20 16Z" fill="currentColor" opacity=".85"/>
+        <path d="M40 20v16h10" fill="none" stroke="currentColor" stroke-width="4"/>
+      </svg>
+      <span>MOTO<em>TRIP</em></span>
     </div>
-    <div class="banner">Autonomie pleine : <b>${Math.round(trip.reservoir / trip.conso * 100)} km</b> · ${
-      trip.routeKm != null ? Math.max(0, Math.ceil((trip.routeKm * trip.conso / 100) / trip.reservoir - 0.05)) : "?"
-    } plein(s) à prévoir</div>`;
-    trip.waypoints.forEach((w, i) => {
-      h += `<div class="card row">
-        <span style="font-size:18px">${w.type === "depart" ? "🟢" : w.type === "arrivee" ? "🏁" : w.clubNom ? "🏍️" : "📍"}</span>
-        <div style="flex:1;min-width:0"><b style="font-size:14px">${esc(w.nom)}</b>
-        <div class="muted">${w.type === "depart" ? "Départ" : w.type === "arrivee" ? "Arrivée" : "Étape"}${w.clubNom ? " · ★ " + esc(w.clubNom) : ""}${w.lat == null ? " · position inconnue" : ""}</div></div>
-        ${w.type === "etape" ? `<button class="btn small ghost" data-up="${w.id}">▲</button><button class="btn small ghost" data-down="${w.id}">▼</button><button class="btn small danger" data-rmwp="${w.id}">✕</button>` : ""}
-      </div>`;
-    });
-    h += `<div class="card">
-      <h3>📍 Ajouter une étape</h3>
-      <input id="wpSearch" placeholder="Adresse, ville, lieu…" autocomplete="off">
-      <div id="suggests"></div>
-      <button class="btn" id="addWpManual">Ajouter sans géolocalisation</button>
-    </div>
-    <button class="btn ghost" id="recalc">🔄 Recalculer la route réelle (OSRM)</button>`;
-    return h;
-  },
+    <button id="btn-logout" class="icon-btn" title="Quitter le garage">⏻</button>
+  </header>
 
-  essence(trip) {
-    const km = trip.routeKm, covered = trip.pleins.reduce((s, p) => s + (p.kmSegment || 0), 0);
-    const spent = trip.pleins.reduce((s, p) => s + p.litres * p.prixL, 0);
-    const litres = trip.pleins.reduce((s, p) => s + p.litres, 0);
-    let h = `<div class="grid3">
-      <div class="stat"><b>${litres.toFixed(1)} L</b><span>Pompé</span></div>
-      <div class="stat"><b>${eur(spent)}</b><span>Dépensé</span></div>
-      <div class="stat"><b>${km != null ? Math.max(0, Math.round(km - covered)) + " km" : "—"}</b><span>Reste</span></div>
-    </div>
-    <div class="card">
-      <div class="muted row" style="justify-content:space-between"><span>Progression</span><span>${covered} / ${km != null ? km : "?"} km</span></div>
-      <div style="height:10px;background:#3f3f46;border-radius:99px;overflow:hidden;margin-top:6px">
-        <div style="height:100%;width:${km ? Math.min(100, covered / km * 100) : 0}%;background:linear-gradient(90deg,#ea580c,#fb923c)"></div></div>
-    </div>
-    <h3 style="font-size:15px;margin:6px 0">Arrêts plein</h3>`;
-    trip.pleins.forEach((p, i) => {
-      h += `<div class="card row"><span style="font-weight:800;color:var(--accent2)">${i + 1}</span>
-        <div style="flex:1"><b>${esc(p.ville)}</b><div class="muted">${p.litres} L à ${p.prixL} €/L${p.kmSegment ? " · " + p.kmSegment + " km" : ""}</div></div>
-        <b>${eur(p.litres * p.prixL)}</b><button class="btn small danger" data-rmplein="${p.id}">✕</button></div>`;
-    });
-    h += `<div class="card"><h3>⛽ Enregistrer un plein</h3>
-      <div class="grid2">
-        <div><label>Ville / station</label><input id="fVille" placeholder="Ex : Évreux"></div>
-        <div><label>Litres</label><input id="fLitres" type="number" step="0.01" placeholder="12.5"></div>
-        <div><label>Prix / L (€)</label><input id="fPrix" type="number" step="0.001" value="${trip.prixEssence}"></div>
-        <div><label>Km total compteur</label><input id="fKm" type="number" placeholder="24580"></div>
-      </div><button class="btn" id="addPlein">Ajouter le plein</button></div>
-      <button class="btn ghost" id="findFuel">🔎 Trouver des stations près des arrêts</button>`;
-    return h;
-  },
+  <!-- ==================== CARTE ==================== -->
+  <section id="view-map" class="view active">
+    <div id="map"></div>
 
-  clubs(trip) {
-    let h = `<h3 style="font-size:15px;margin-bottom:6px">🏍️ Clubs & associations motards</h3>
-    <p class="muted">Recherche réelle OpenStreetMap dans un rayon de 40 km autour de chaque point du trajet.</p>
-    <button class="btn" id="findClubs">🔎 Chercher les clubs sur le trajet</button>`;
-    if (window._clubs) {
-      h += `<p class="muted" style="margin:8px 0 4px">${window._clubs.length} club(s) trouvé(s) — clique un 🏍️ sur la carte pour planifier la visite.</p>`;
-      window._clubs.forEach(c => {
-        h += `<div class="card"><b style="font-size:13px">${esc(c.nom)}</b>
-          <div class="muted">${esc(c.tags["addr:city"] || c.tags["addr:street"] || "")} ${esc(c.tags["contact:email"] || c.tags.website || "")}</div></div>`;
-      });
-    }
-    return h;
-  },
+    <div id="route-panel" class="panel route-panel">
+      <div class="panel-handle"></div>
 
-  meteo(trip) {
-    const pts = trip.waypoints.filter(w => w.lat != null);
-    let h = `<h3 style="font-size:15px;margin-bottom:6px">🌤️ Météo sur le trajet</h3>
-    <p class="muted">Prévisions à 7 jours (Open-Meteo) pour chaque point localisé de la sortie.</p>`;
-    if (!pts.length) h += `<div class="banner">Aucun point localisé : ajoute des étapes avec l'itinéraire.</div>`;
-    if (window._wx) {
-      window._wx.forEach(r => {
-        h += `<div class="card"><b style="font-size:13px">${esc(r.ville)}</b>`;
-        if (r.error) h += `<div class="muted">Indisponible (hors-ligne et sans cache)</div>`;
-        else r.data.daily.time.slice(0, 7).forEach((d, i) => {
-          const code = r.data.daily.weathercode[i], [ic, lab] = wmo(code);
-          const bad = code >= 61 || code === 45 || code === 48 || code >= 95;
-          h += `<div class="row" style="padding:3px 0;font-size:12px;${bad ? "color:#fdba74" : ""}">
-            <span style="width:34px">${ic}</span>
-            <span style="width:88px">${new Date(d).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}</span>
-            <span style="flex:1">${lab}</span>
-            <span>${Math.round(r.data.daily.temperature_2m_min[i])}° / ${Math.round(r.data.daily.temperature_2m_max[i])}°</span>
-            <span style="width:52px;text-align:right">💨 ${Math.round(r.data.daily.windspeed_10m_max[i])}</span></div>`;
-        });
-        h += `</div>`;
-      });
-    }
-    return h;
-  },
-
-  reglages(trip) {
-    return `<div class="card"><h3>⚙️ Réglages de la sortie</h3>
-      <label>Nom</label><input id="sNom" value="${esc(trip.nom)}">
-      <label>Date</label><input id="sDate" type="date" value="${trip.date || ""}">
-      <label>Moto</label><input id="sMoto" value="${esc(trip.moto || "")}" placeholder="CB650R">
-      <div class="grid3">
-        <div><label>Conso L/100</label><input id="sConso" type="number" step="0.1" value="${trip.conso}"></div>
-        <div><label>Réservoir L</label><input id="sRes" type="number" step="0.5" value="${trip.reservoir}"></div>
-        <div><label>Prix / L €</label><input id="sPrix" type="number" step="0.01" value="${trip.prixEssence}"></div>
+      <div class="search-row">
+        <input type="search" id="search-input" placeholder="Rechercher une ville, une route…">
+        <button id="btn-search" class="icon-btn" title="Rechercher">🔍</button>
       </div>
-      <button class="btn" id="saveTrip">Enregistrer</button></div>
-    <button class="btn ghost" id="exportTrip">⬇️ Exporter cette sortie (JSON)</button>
-    <button class="btn ghost" id="shareTrip">📤 Partager cette sortie</button>
-    <button class="btn ghost hidden" id="installPwa">📲 Installer l'application</button>`;
-  },
-};
+      <div id="search-results" class="search-results" hidden></div>
 
-// ---------- Actions ----------
-const bind = {
-  trajets() {
-    $("#newTrip").onclick = () => {
-      const t = { id: uid(), nom: "Nouvelle sortie", date: "", moto: "", conso: 4.5, reservoir: 15, prixEssence: 1.85, statut: "planifie", pleins: [], waypoints: [], routeKm: null, routeGeo: null };
-      state.trips.unshift(t); state.activeId = t.id; tab = "itineraire"; render();
-    };
-    document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { state.activeId = b.dataset.open; tab = "itineraire"; render(); });
-    document.querySelectorAll("[data-status]").forEach(b => b.onclick = () => {
-      const t = state.trips.find(x => x.id === b.dataset.status);
-      t.statut = t.statut === "termine" ? "planifie" : "termine"; render();
-    });
-    document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
-      if (!confirm("Supprimer cette sortie ?")) return;
-      state.trips = state.trips.filter(x => x.id !== b.dataset.del);
-      if (state.activeId === b.dataset.del) state.activeId = null;
-      render();
-    });
-  },
+      <div class="mode-row">
+        <button class="chip active" data-pref="fastest">⚡ Rapide</button>
+        <button class="chip" data-pref="shortest">📏 Le plus court</button>
+        <button class="chip" data-pref="curvy">🏍️ Sinueux</button>
+      </div>
+      <div class="toggle-row">
+        <label class="switch"><input type="checkbox" id="opt-no-tolls"><span class="slider"></span> Sans péage</label>
+        <label class="switch"><input type="checkbox" id="opt-no-ferry"><span class="slider"></span> Sans ferry</label>
+      </div>
 
-  itineraire(trip) {
-    let timer, results = [];
-    $("#wpSearch").oninput = async (e) => {
-      clearTimeout(timer);
-      const q = e.target.value.trim();
-      if (q.length < 3) { $("#suggests").innerHTML = ""; return; }
-      timer = setTimeout(async () => {
-        try {
-          results = await geocode(q);
-          $("#suggests").innerHTML = results.map((r, i) =>
-            `<div class="suggest" data-i="${i}">${esc(r.display_name)}</div>`).join("");
-          document.querySelectorAll(".suggest").forEach(s => s.onclick = () => {
-            const r = results[+s.dataset.i];
-            trip.waypoints.push({ id: uid(), nom: r.display_name.split(",").slice(0, 2).join(","), lat: +r.lat, lon: +r.lon, type: "etape" });
-            recalcRoute(trip, true);
-          });
-        } catch (err) { $("#suggests").innerHTML = `<div class="suggest">Erreur réseau (Nominatim)</div>`; }
-      }, 450);
-    };
-    $("#addWpManual").onclick = () => {
-      const v = $("#wpSearch").value.trim();
-      if (!v) return;
-      trip.waypoints.push({ id: uid(), nom: v, type: "etape" });
-      recalcRoute(trip, true);
-    };
-    document.querySelectorAll("[data-rmwp]").forEach(b => b.onclick = () => {
-      trip.waypoints = trip.waypoints.filter(w => w.id !== b.dataset.rmwp); recalcRoute(trip, true);
-    });
-    document.querySelectorAll("[data-up]").forEach(b => b.onclick = () => { moveWp(trip, b.dataset.up, -1); recalcRoute(trip, false); });
-    document.querySelectorAll("[data-down]").forEach(b => b.onclick = () => { moveWp(trip, b.dataset.down, 1); recalcRoute(trip, false); });
-    $("#recalc").onclick = () => recalcRoute(trip, true);
-  },
+      <div id="waypoints-list" class="waypoints-list"></div>
 
-  essence(trip) {
-    $("#addPlein").onclick = () => {
-      const litres = parseFloat($("#fLitres").value), kmT = parseFloat($("#fKm").value), ville = $("#fVille").value.trim();
-      if (!litres || !ville) { toast("Ville et litres requises"); return; }
-      const prev = trip.pleins.reduce((s, p) => s + (p.kmSegment || 0), 0);
-      trip.pleins.push({ id: uid(), ville, litres, prixL: parseFloat($("#fPrix").value) || trip.prixEssence, kmTotal: kmT || null, kmSegment: kmT ? Math.max(0, kmT - prev) : 0, date: new Date().toISOString().slice(0, 10) });
-      render(); toast("Plein enregistré ✓");
-    };
-    $("#findFuel").onclick = async () => {
-      try {
-        setBusy("Recherche des stations…");
-        window._clubs = null;
-        markerLayer.clearLayers(); drawTrip(trip);
-        const stations = [];
-        for (const w of trip.waypoints.filter(w => w.lat != null)) {
-          stations.push(...await fuelStations(w.lat, w.lon));
-          if (stations.length > 30) break;
-        }
-        setDone();
-        if (!stations.length) { toast("Aucune station trouvée"); return; }
-        addPoiMarkers(stations, "fuel", async (p) => {
-          trip.waypoints.push({ id: uid(), nom: p.nom, lat: p.lat, lon: p.lon, type: "etape", station: true });
-          markerLayer.clearLayers(); drawTrip(trip);
-          tab = "itineraire"; await recalcRoute(trip, true);
-          toast("Arrêt " + p.nom + " ajouté ✓");
-        });
-        toast(stations.length + " stations affichées sur la carte");
-      } catch (e) { setDone(); toast("Erreur Overpass — réessaie plus tard"); }
-    };
-  },
+      <button id="btn-route" class="btn btn-accent full">Calculer l'itinéraire</button>
+      <p class="hint">Touche la carte pour poser Départ, Arrivée, puis des étapes.</p>
+    </div>
 
-  clubs(trip) {
-    $("#findClubs").onclick = async () => {
-      try {
-        setBusy("Recherche des clubs motards…");
-        window._clubs = [];
-        markerLayer.clearLayers(); drawTrip(trip);
-        const seen = new Set();
-        for (const w of trip.waypoints.filter(w => w.lat != null)) {
-          const clubs = await motoClubs(w.lat, w.lon);
-          clubs.forEach(c => { if (!seen.has(c.id)) { seen.add(c.id); window._clubs.push(c); } });
-        }
-        setDone();
-        if (!window._clubs.length) { toast("Aucun club trouvé autour du trajet"); render(); return; }
-        addPoiMarkers(window._clubs, "club", async (p) => {
-          trip.waypoints.push({ id: uid(), nom: p.nom, lat: p.lat, lon: p.lon, type: "etape", clubNom: p.nom, clubLat: p.lat, clubLon: p.lon });
-          markerLayer.clearLayers(); drawTrip(trip);
-          tab = "itineraire"; await recalcRoute(trip, true);
-          toast("Visite de " + p.nom + " planifiée ✓");
-        });
-        toast(window._clubs.length + " clubs affichés sur la carte");
-        render();
-      } catch (e) { setDone(); toast("Erreur Overpass — réessaie plus tard"); }
-    };
-  },
+    <div id="result-panel" class="panel result-panel" hidden>
+      <div class="panel-handle"></div>
+      <div class="route-stats">
+        <div class="stat"><span class="stat-value" id="r-distance">—</span><span class="stat-label">km</span></div>
+        <div class="stat"><span class="stat-value" id="r-duration">—</span><span class="stat-label">temps</span></div>
+        <div class="stat"><span class="stat-value" id="r-cost">—</span><span class="stat-label">€ carburant</span></div>
+        <div class="stat"><span class="stat-value" id="r-sinuo">—</span><span class="stat-label">virages/km</span></div>
+      </div>
+      <p id="r-sinuo-label" class="sinuo-label"></p>
+      <div id="r-warnings" class="warnings" hidden></div>
 
-  meteo(trip) {
-    const loadWx = async () => {
-      try {
-        setBusy("Chargement de la météo…");
-        const pts = trip.waypoints.filter(w => w.lat != null);
-        const results = [];
-        for (const w of pts.slice(0, 6)) {
-          try { const r = await weatherAt(w.lat, w.lon); results.push({ ville: w.nom, data: r.data, cached: r.fromCache }); }
-          catch (e) { results.push({ ville: w.nom, error: true }); }
-        }
-        setDone();
-        window._wx = results;
-      } catch (e) { setDone(); window._wx = []; toast("Météo indisponible hors-ligne"); }
-    };
-    // Chargement automatique à l'ouverture de l'onglet
-    if (!window._wx || window._wxFor !== trip.id) { window._wxFor = trip.id; loadWx().then(render); }
-  },
+      <div class="poi-row">
+        <button class="chip poi-chip" data-poi="fuel">⛽ Stations</button>
+        <button class="chip poi-chip" data-poi="clubs">🏍️ Clubs</button>
+        <button class="chip poi-chip" data-poi="parking">🅿️ Parkings moto</button>
+      </div>
+      <div id="fuel-box" class="fuel-box" hidden>
+        <div class="fuel-head"><span>⛽ Carburant sur le trajet</span><button id="btn-fuel-close" class="icon-btn small">✕</button></div>
+        <div id="fuel-list" class="fuel-list"></div>
+      </div>
 
-  reglages(trip) {
-    $("#saveTrip").onclick = () => {
-      trip.nom = $("#sNom").value.trim() || trip.nom;
-      trip.date = $("#sDate").value; trip.moto = $("#sMoto").value.trim();
-      trip.conso = parseFloat($("#sConso").value) || trip.conso;
-      trip.reservoir = parseFloat($("#sRes").value) || trip.reservoir;
-      trip.prixEssence = parseFloat($("#sPrix").value) || trip.prixEssence;
-      render(); toast("Réglages enregistrés ✓");
-    };
-    $("#exportTrip").onclick = () => {
-      const blob = new Blob([JSON.stringify(trip, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob); a.download = trip.nom.replace(/\s+/g, "-").toLowerCase() + ".json"; a.click();
-    };
-    // Partage natif (Web Share API) avec repli copier / télécharger
-    $("#shareTrip").onclick = async () => {
-      const km = trip.routeKm != null ? trip.routeKm + " km" : "distance à calculer";
-      const etapes = trip.waypoints.map((w, i) => `${i + 1}. ${w.nom}`).join("\n");
-      const pleins = trip.pleins.length
-        ? `\n\nPleins : ${trip.pleins.map(p => `${p.ville} (${p.litres} L, ${eur(p.litres * p.prixL)})`).join(", ")}\nTotal : ${eur(trip.pleins.reduce((s, p) => s + p.litres * p.prixL, 0))}`
-        : "";
-      const texte = `🏍️ ${trip.nom}\n${trip.date ? "📅 " + new Date(trip.date).toLocaleDateString("fr-FR") + "\n" : ""}${trip.moto ? "🏍 " + trip.moto + "\n" : ""}\nItinéraire (${km} route) :\n${etapes}${pleins}\n\n— partagé depuis MotoTrip`;
-      if (navigator.share) {
-        try { await navigator.share({ title: "MotoTrip — " + trip.nom, text: texte }); toast("Sortie partagée ✓"); }
-        catch (e) { if (e.name !== "AbortError") toast("Partage annulé"); }
-      } else if (navigator.clipboard) {
-        try { await navigator.clipboard.writeText(texte); toast("Résumé copié ✓"); }
-        catch (e) { toast("Partage non disponible sur ce navigateur"); }
-      } else toast("Partage non disponible");
-    };
-  },
-};
+      <div id="weather-strip" class="weather-strip" hidden></div>
 
-function moveWp(trip, id, dir) {
-  const i = trip.waypoints.findIndex(w => w.id === id), j = i + dir;
-  if (i < 0 || j < 1 || j > trip.waypoints.length - 2) return;
-  [trip.waypoints[i], trip.waypoints[j]] = [trip.waypoints[j], trip.waypoints[i]];
+      <div class="result-actions">
+        <button id="btn-save-trip" class="btn btn-accent">💾 Enregistrer le trajet</button>
+        <button id="btn-clear-route" class="btn btn-ghost">Effacer</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" hidden></div>
+  </section>
+
+  <!-- ==================== HISTORIQUE ==================== -->
+  <section id="view-history" class="view">
+    <h2 class="view-title">Historique des trajets</h2>
+    <div id="history-list" class="history-list"></div>
+
+    <!-- Détail d'un trajet -->
+    <div id="trip-detail" class="trip-detail" hidden>
+      <div class="trip-detail-head">
+        <button id="btn-back-history" class="icon-btn">←</button>
+        <h3 id="trip-detail-name"></h3>
+      </div>
+      <div id="trip-detail-stats" class="route-stats small"></div>
+      <div class="trip-actions">
+        <button id="btn-show-on-map" class="btn btn-ghost">🗺️ Voir sur la carte</button>
+        <button id="btn-add-annotation" class="btn btn-accent">✍️ Annoter un arrêt</button>
+      </div>
+      <div id="annotations-list" class="annotations-list"></div>
+    </div>
+
+    <!-- Formulaire d'annotation -->
+    <div id="annotation-modal" class="modal" hidden>
+      <div class="modal-box">
+        <h3>Nouvelle annotation</h3>
+        <label>Type d'arrêt</label>
+        <select id="ann-type">
+          <option value="club">🏍️ Club de motards</option>
+          <option value="station">⛽ Station-service</option>
+          <option value="etape">📍 Étape / point de vue</option>
+          <option value="parking">🅿️ Parking moto</option>
+          <option value="depart">🏁 Départ</option>
+          <option value="arrivee">🚩 Arrivée</option>
+          <option value="custom">📌 Autre</option>
+        </select>
+        <label>Nom du lieu</label>
+        <input type="text" id="ann-name" placeholder="Ex : Relais de la Colmiane">
+        <label>Ambiance du lieu</label>
+        <div id="ann-stars" class="stars" data-rating="0">
+          <button type="button" data-star="1">★</button><button type="button" data-star="2">★</button><button type="button" data-star="3">★</button><button type="button" data-star="4">★</button><button type="button" data-star="5">★</button>
+        </div>
+        <label>Notes</label>
+        <textarea id="ann-comment" rows="3" placeholder="Café mécano, terrasse au soleil, ...
+"></textarea>
+        <div class="modal-actions">
+          <button id="btn-ann-cancel" class="btn btn-ghost">Annuler</button>
+          <button id="btn-ann-save" class="btn btn-accent">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== RÉGLAGES ==================== -->
+  <section id="view-settings" class="view">
+    <h2 class="view-title">Réglages de la monture</h2>
+
+    <div class="settings-group">
+      <h3>⛽ Carburant</h3>
+      <label>Type de carburant</label>
+      <select id="set-fuel-type">
+        <option value="Gazole">Gazole</option>
+        <option value="SP95">SP95</option>
+        <option value="SP98">SP98</option>
+        <option value="E10">E10</option>
+        <option value="E85">E85</option>
+      </select>
+      <label>Consommation (L / 100 km)</label>
+      <input type="number" id="set-consumption" min="1" max="12" step="0.1" inputmode="decimal">
+      <label>Prix du litre (€) — laisse vide pour le prix auto</label>
+      <input type="number" id="set-fuel-price" min="0.5" max="4" step="0.001" inputmode="decimal" placeholder="Auto (flux officiel)">
+      <button id="btn-fetch-prices" class="btn btn-ghost full">🔄 Actualiser les prix autour du départ</button>
+      <p id="price-status" class="hint"></p>
+    </div>
+
+    <div class="settings-group">
+      <h3>🏍️ Profil de route</h3>
+      <label>Rayon de recherche des stations (km)</label>
+      <input type="number" id="set-fuel-radius" min="2" max="25" step="1">
+    </div>
+
+    <div class="settings-group">
+      <h3>🔒 Accès</h3>
+      <button id="btn-logout-2" class="btn btn-ghost full">Se déconnecter</button>
+      <p class="hint">Application privée — hébergée sur ton serveur OVH.</p>
+    </div>
+  </section>
+
+  <!-- Barre de navigation -->
+  <nav class="tabbar">
+    <button class="tab active" data-view="map"><span>🗺️</span>Carte</button>
+    <button class="tab" data-view="history"><span>📚</span>Trajets</button>
+    <button class="tab" data-view="settings"><span>⚙️</span>Réglages</button>
+  </nav>
+</div>
+
+<script src="assets/vendor/leaflet/leaflet.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/history.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('service-worker.js'));
 }
-async function recalcRoute(trip, fit) {
-  const geo = trip.waypoints.filter(w => w.lat != null);
-  trip.routeKm = null; trip.routeGeo = null;
-  if (fit) render();
-  if (geo.length < 2) { render(); if (map) drawTrip(trip); toast("Ajoute au moins 2 points localisés"); return; }
-  setBusy("Calcul de la route…");
-  let km = 0, segments = [];
-  try {
-    for (let i = 1; i < geo.length; i++) {
-      const r = await routeVia(geo[i - 1], geo[i]);
-      km += r.km; segments.push(r.geo);
-    }
-    trip.routeKm = Math.round(km * 10) / 10;
-    // Fusion des segments
-    const coords = segments.flatMap(s => s.coordinates);
-    trip.routeGeo = { type: "LineString", coordinates: coords };
-    setDone(); toast("Route réelle : " + trip.routeKm + " km ✓");
-  } catch (e) {
-    setDone(); toast("OSRM indisponible : lignes droites utilisées");
-  }
-  render();
-}
-
-// ---------- PWA : manifeste embarqué + installation + service worker ----------
-(function setupPWA() {
-  // Manifeste en data URI : rend l'app installable même en un seul fichier
-  const icon = "data:image/svg+xml," + encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#ea580c"/><text x="50%" y="62%" font-size="300" text-anchor="middle">🏍️</text></svg>`);
-  const manifest = {
-    name: "MotoTrip", short_name: "MotoTrip",
-    description: "Gestion de sorties moto : itinéraires, kilomètres, essence et clubs.",
-    start_url: ".", display: "standalone", background_color: "#0c0a09", theme_color: "#ea580c",
-    icons: [{ src: icon, sizes: "512x512", type: "image/svg+xml", purpose: "any" }],
-  };
-  const link = document.createElement("link");
-  link.rel = "manifest";
-  link.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(manifest));
-  document.head.appendChild(link);
-
-  // Service worker (uniquement si déployé avec sw.js à côté, voir fin de fichier)
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
-  }
-
-  // Bouton d'installation natif
-  let deferredPrompt = null;
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault(); deferredPrompt = e;
-    const btn = $("#installPwa");
-    if (btn) { btn.classList.remove("hidden"); btn.onclick = async () => {
-      deferredPrompt.prompt();
-      const r = await deferredPrompt.userChoice;
-      toast(r.outcome === "accepted" ? "MotoTrip installé 🎉" : "Installation refusée");
-      deferredPrompt = null; btn.classList.add("hidden");
-    }; }
-  });
-})();
-
-// ---------- Indicateur hors-ligne ----------
-window.addEventListener("online", () => render());
-window.addEventListener("offline", () => { toast("📴 Hors-ligne : données en cache utilisées"); render(); });
-const origRender = render;
-render = function () {
-  origRender();
-  const P = $("#panel");
-  if (!navigator.onLine && !P.querySelector(".offline-banner")) {
-    P.insertAdjacentHTML("afterbegin", `<div class="banner offline-banner">📴 Hors-ligne : le trajet et les dernières données en cache restent consultables. La carte et la météo se rechargeront au retour du réseau.</div>`);
-  }
-};
-
-// ---------- Démarrage ----------
-if (typeof L === "undefined") {
-  $("#mapwrap").innerHTML = `<div style="padding:20px;color:#fdba74;font-size:13px">
-    ⚠️ L'aperçu intégré bloque l'accès internet (carte et recherche).
-    <br><br><b style="color:#fff">Télécharge ce fichier et ouvre-le dans ton navigateur</b> (ou héberge-le en ligne) : la carte OpenStreetMap, les adresses, la route réelle, les stations et les clubs motards fonctionneront alors pleinement.</div>`;
-  $("#panel").insertAdjacentHTML("afterbegin", `<div class="banner">Mode aperçu limité — télécharge le fichier pour l'application complète.</div>`);
-  initMap = () => {};
-}
-initMap();
-render();
-
 </script>
 </body>
 </html>

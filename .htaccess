@@ -1,0 +1,25 @@
+# Moto Road — redirection HTTPS (OVH force le HTTPS une fois le certificat Let's Encrypt actif)
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} off
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+</IfModule>
+
+# Protéger les fichiers sensibles
+<FilesMatch "\.(sql|md|py)$">
+  Require all denied
+</FilesMatch>
+<Files "config.sample.php">
+  Require all denied
+</Files>
+
+# Ne pas cacher les réponses API
+<IfModule mod_headers.c>
+  <FilesMatch "\.php$">
+    Header set Cache-Control "no-store"
+  </FilesMatch>
+</IfModule>
+
+# Page d'accueil
+DirectoryIndex index.html index.php

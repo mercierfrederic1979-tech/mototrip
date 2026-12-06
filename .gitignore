@@ -1,0 +1,7 @@
+# Fichier de configuration local (ne jamais versionner : contient les accès BDD)
+api/config.php
+
+# Système
+.DS_Store
+Thumbs.db
+*.log
