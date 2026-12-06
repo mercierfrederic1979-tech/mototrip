@@ -27,7 +27,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
     await API.login(document.getElementById('login-password').value);
     showApp();
   } catch (ex) {
-    err.textContent = ex.message;
+    err.textContent = ex.message + (window.DEMO_MODE ? '' : " — backend PHP injoignable : en hébergement statique, ajoute ?demo=1 à l'URL.");
     err.hidden = false;
   }
 });
@@ -44,8 +44,17 @@ async function showApp() {
 async function boot() {
   try {
     const s = await API.session();
-    if (s.authenticated) showApp();
-  } catch (_) { /* écran de connexion affiché */ }
+    if (s && s.authenticated) showApp();
+    else if (window.DEMO_MODE) showApp();
+  } catch (_) {
+    if (!window.DEMO_MODE && !sessionStorage.getItem('demo_fallback')) {
+      sessionStorage.setItem('demo_fallback', '1');
+      const url = new URL(location.href);
+      url.searchParams.set('demo', '1');
+      location.replace(url);
+      return;
+    }
+  }
 }
 
 document.getElementById('btn-logout').addEventListener('click', async () => {
