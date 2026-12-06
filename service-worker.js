@@ -1,8 +1,8 @@
 /* Service worker MOTO ROAD — cache du shell + tuiles en réseau d'abord */
 'use strict';
 
-const SHELL_CACHE = 'mototrip-shell-v3';
-const TILE_CACHE = 'mototrip-tiles-v3';
+const SHELL_CACHE = 'mototrip-shell-v4';
+const TILE_CACHE = 'mototrip-tiles-v4';
 const TILE_LIMIT = 400;
 
 const SHELL_ASSETS = [

@@ -24,7 +24,9 @@
   --glow-magenta: 0 0 12px rgba(255, 45, 120, .5), 0 0 30px rgba(255, 45, 120, .18);
 }
 
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+[hidden] { display: none !important; }
 
 html, body {
   margin: 0; padding: 0;
